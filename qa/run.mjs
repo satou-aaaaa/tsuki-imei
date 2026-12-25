@@ -19,7 +19,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: 
 const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) await q.click("#howto-ok"); if (await q.evaluate(() => !!(window.Core && Core.coach && Core.coach.active()))) { await q.evaluate(() => { Core.coach.leave(); scrollTo(0, 0); }); await q.waitForTimeout(100); } }; // はじめての練習の吹き出しをやめてホームへ（sync-template の migrateFirstQa が足した）
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
-const PINS = "m6:3:10.8,m1:1:10.5,r11:2:5.1.3,n10:3:7.2.0,y1:0.1:2月.10月.9月,y7:1.2:5月.12月.10月,y6:1.2:1月.12月.8月,y4:1.2:12月.7月.9月;m7:2:4.9,m2:0:8.3,r3:0:8.0.4,n3:1:3.11.6,y11:1.1:10月.5月.1月,y1:1.2:11月.12月.6月,y8:0.0:11月.2月.6月,y7:0.0:2月.12月.3月;m10:0:1.2,m2:1:3.0,n11:2:8.3.2,r1:0:8.11.5,y10:1.1:11月.4月.3月,y4:1.2:12月.8月.5月,y3:0.1:10月.11月.12月,y1:1.1:7月.9月.4月"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
+const PINS = "m6:3:10.8,m1:1:10.5,r11:2:5.1.3,n10:3:7.2.0,y1:0.1:2月.10月.9月,y7:1.2:5月.12月.10月,y6:1.2:1月.12月.8月,y4:1.2:12月.7月.9月;m7:2:4.9,m2:0:8.3,r3:0:8.0.4,n3:1:3.11.6,y11:1.1:10月.5月.1月,y1:1.2:11月.12月.6月,y8:0.0:11月.2月.6月,y7:0.0:2月.12月.3月;m7:3:4.8,m12:1:9.6,n3:3:5.4.6,n5:0:10.8.2,y3:1.2:6月.5月.9月,y9:0.0:1月.2月.6月,y10:0.1:5月.4月.8月,y6:0.0:8月.11月.9月"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 資料の表（ゲームとは別に書いた表。data.js の名前・読み・別の書き方・由来がこれと合うかを見る）
 // 出典：国立国会図書館「日本の暦」第三章「和風月名」https://www.ndl.go.jp/koyomi/chapter3/s8.html （2026-11-20 に読んだ。引用は共有フォルダ games/tsuki-imei-research.md）
@@ -110,7 +110,7 @@ const OUT_NAMES = /梅見月|花見月|建子月|初春月|小草生月|桜月|�
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     const dk = dl.map((t) => t.split("|")[0]), hk = hl.map((t) => t.split("|")[0]);
     if (dl.length !== 5 || new Set(dk).size !== 5 || dk.map((k) => G.BY[k].lv).join() !== "0,0,1,1,2") bad.push(d + " 今日");
-    if (hl.length !== 3 || new Set(hk).size !== 3 || (d >= "2027-01-02" ? hk.filter((k) => G.BY[k].lv === 2).length < 2 || hk.some((k) => G.BY[k].lv < 1) : hk.some((k) => G.BY[k].lv !== 2)) || hk.includes(dk[4]) || (d > "2027-01-02" && prevHk.some((k) => hk.includes(k)))) bad.push(d + " 上級");
+    if (hl.length !== 3 || new Set(hk).size !== 3 || (d >= "2026-12-26" ? hk.filter((k) => G.BY[k].lv === 2).length < 2 || hk.some((k) => G.BY[k].lv < 1) : hk.some((k) => G.BY[k].lv !== 2)) || hk.includes(dk[4]) || (d > "2026-12-26" && prevHk.some((k) => hk.includes(k)))) bad.push(d + " 上級");
     prevHk = hk;
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if (dk.join() === prev) sameAsPrev++; prev = dk.join();
@@ -119,11 +119,11 @@ const OUT_NAMES = /梅見月|花見月|建子月|初春月|小草生月|桜月|�
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("3か月のうちに48種類が全部出る・前の日と同じ組の日が少ない", cover.size === 48 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-20 に作ったもの）
-  const snap = ["2026-11-21", "2026-11-22", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
-  check("過去の日（2026-11-21・11-22・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  const snap = ["2026-11-21", "2026-11-22", "2026-12-25"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
+  check("過去の日（2026-11-21・11-22・12-25）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
   // 印（種類・言い方の番号・選び肢の番号）が同じでも、問いの文や2段目の並びが変わったら落とす（言い回しの入れ替え。tsuki-imei #1 の CodeRabbit）
-  const full = ["2026-11-21", "2026-11-22", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}:${P.q}:${P.s2.opts.join("/")}`; }).join(",")).join(";");
-  check("過去の日の問いの文と2段目の選び肢の並びも作ったときのまま（ハッシュ 704cee44158d73e3）", createHash("sha256").update(full).digest("hex").slice(0, 16) === "704cee44158d73e3", createHash("sha256").update(full).digest("hex").slice(0, 16));
+  const full = ["2026-11-21", "2026-11-22", "2026-12-25"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}:${P.q}:${P.s2.opts.join("/")}`; }).join(",")).join(";");
+  check("過去の日の問いの文と2段目の選び肢の並びも作ったときのまま（ハッシュ 5a09cd68d91dce0a）", createHash("sha256").update(full).digest("hex").slice(0, 16) === "5a09cd68d91dce0a", createHash("sha256").update(full).digest("hex").slice(0, 16));
 }
 
 // ---- 2. ファイルの中身 ----
